@@ -1,136 +1,138 @@
 # SnipClip
 
-A Total Commander plugin that turns your clipboard into a searchable, persistent directory. No separate tool, no tray icon, no window of its own sitting around – SnipClip lives entirely inside TC, as a virtual panel under `\SnipClip`.
+Ein Total-Commander-Plugin, das deine Zwischenablage in ein durchsuchbares, dauerhaftes Verzeichnis verwandelt. Kein separates Tool, kein Tray-Icon, kein eigenes Fenster, das ständig rumsteht – SnipClip lebt komplett innerhalb von TC, als virtuelles Panel unter `\SnipClip`.
 
-<img width="1920" height="870" alt="2026-11-04_154122" src="https://github.com/user-attachments/assets/1e95f1d2-10dc-456d-a67d-240995033a27" />
+![SnipClip Panel mit ! Menü und Übersichtsfenster](screenshots/overview.png)
 
-## Chapters
-- [What it can](#what-it-can)
-- [Specific](#specific)
-- [Architecture, briefly](#architecture-briefly)
+*[English version](README.en.md) · [Русская версия](README.ru.md) · [Українська версія](README.uk.md) · [Dansk version](README.da.md)*
+
+## Kapitel
+- [Was es kann](#was-es-kann)
+- [Im Detail](#im-detail)
+- [Architektur, kurz erklärt](#architektur-kurz-erklärt)
 - [Installation](#installation)
 - [Build](#build)
 - [License](#license)
 
-## What it can
+## Was es kann
 
-You copy as usual – Ctrl+C, from any program. SnipClip picks that up in the background (ClipWatch, an invisible window registered with Windows for clipboard changes, no polling) and drops the text into the `\SnipClip` panel as a virtual file.
+Du kopierst wie immer – Strg+C, egal aus welchem Programm. SnipClip fängt das im Hintergrund ab (ClipWatch, ein unsichtbares Fenster, das sich bei Windows für Zwischenablage-Änderungen anmeldet, kein Polling) und legt den Text als virtuelle Datei im `\SnipClip`-Panel ab.
 
-**Passwords stay out.** When an app deliberately copies something it doesn't want tracked – Bitwarden, KeePassXC, 1Password, Chrome incognito – it marks that with an official Windows signal. SnipClip honors it and leaves those copies completely untouched. Honest caveat: this is a voluntary request, not an enforced block – some sources simply don't set the signal. Anyone who wants to capture everything anyway for their own testing can turn that off.
+**Passwörter bleiben außen vor.** Kopiert eine App bewusst etwas, das nicht mitgeschnitten werden soll – Bitwarden, KeePassXC, 1Password, Chrome im Inkognito-Modus –, markiert sie das mit einem offiziellen Windows-Signal. SnipClip hält sich daran und lässt diese Kopien komplett unangetastet. Ehrlich dazu: Das ist eine freiwillige Bitte, keine erzwungene Sperre – manche Quellen setzen das Signal schlicht nicht. Wer für eigene Tests trotzdem alles mitschneiden will, kann das per Schalter abstellen.
 
-**The history is fundamentally immutable** – but not entirely without an escape hatch anymore. Originally, only "! Clear history" (clear everything at once, now with its own confirmation) could ever remove anything. Now, if something wrong ends up in there, a single entry can also be deleted – guarded by its own extra confirmation on top of TC's normal delete prompt. Anyone who prefers the original strict rule can turn this back off.
+**Die Historie ist grundsätzlich unveränderlich** – aber nicht mehr ganz ohne Ausweg. Ursprünglich galt: nur `! Verlauf leeren` (alles auf einmal, inzwischen mit eigener Rückfrage) durfte je etwas entfernen. Mittlerweile lässt sich, wenn doch mal was Falsches drinsteht, auch ein einzelner Eintrag löschen – gesichert durch eine eigene, zusätzliche Bestätigung obendrauf auf TCs normale Lösch-Nachfrage. Wer die alte, strikte Regel lieber komplett beibehalten will, schaltet das per Einstellung wieder ab.
 
-**Editing works, just not on the original.** F3 opens a snip in SnipClip's own Lister plugin. Ctrl+E switches to edit mode (the background turns light), you correct it, Ctrl+S writes straight back to the clipboard. The history row itself stays unchanged, you just see noted whether and how much it was last edited.
+**Bearbeiten geht, nur nicht am Original.** F3 öffnet einen Snip in SnipClips eigenem Lister-Plugin. Strg+E schaltet auf Bearbeitungsmodus (der Hintergrund wird hell), du korrigierst, Strg+S schreibt direkt zurück in die Zwischenablage. Die Historie-Zeile selbst bleibt unverändert, du siehst nur zusätzlich vermerkt, dass und wie stark zuletzt editiert wurde.
 
-**What matters to you, you pin.** F5 or drag & drop into a category under `! StickySnips` – create categories with F7. Pinned snips survive even once the rest of the history has long rotated out. Inside StickySnips, F6 moves a pinned snip (or a pinned screenshot) to another category, F5 makes an independent copy. A pinned snip can also be dragged into `! Text blocks\Draft` as a fragment – it stays pinned.
+**Was dir wichtig ist, pinnst du.** F5 oder Drag & Drop in eine Kategorie unter `! StickySnips` – Kategorien legst du mit F7 an. Gepinnte Snips überleben, auch wenn der Rest der Historie längst rausrotiert ist. Innerhalb der StickySnips verschiebt F6 einen gepinnten Snip (oder einen gepinnten Screenshot) in eine andere Kategorie, F5 legt eine unabhängige Kopie an. Ein gepinnter Snip lässt sich außerdem als Fragment nach `! Textbaustein\Entwurf` ziehen – er bleibt dabei gepinnt.
 
-**Merge several fragments into one**, before you use them – code fragments or text pieces you copy one after another into the same typed name under `! Text blocks\Draft` get appended there instead of replaced. Done collecting? Renaming out of `Draft\` via F6 secures the result for good. Details on why appending only works one at a time: see the [Textbaustein note](notes/textbaustein/textbaustein.en.html).
+**Mehrere Fragmente zu einem Ganzen zusammenführen**, bevor du sie einsetzt – Code-Bausteine oder Textstücke, die du nacheinander in denselben getippten Namen unter `! Textbaustein\Entwurf` kopierst, werden dort angehängt statt ersetzt. Fertig gesammelt? Per F6 aus `Entwurf\` heraus umbenennen sichert das Ergebnis endgültig. Details dazu, warum das Anhängen nur einzeln nacheinander funktioniert: siehe [Textbaustein-Handbrief](notes/textbaustein/textbaustein.de.html).
 
-**Copy a file instead of text**, and SnipClip ignores it by default. Turn on path resolution and the file path gets captured as text instead, collected under `! Paths`, completely separate from the main history.
+**Kopierst du mal eine Datei statt Text**, ignoriert SnipClip das standardmäßig. Schaltest du die Pfad-Auflösung aktiv ein, wird der Dateipfad stattdessen als Text erfasst und landet gesammelt unter `! Pfade`, komplett getrennt von der Haupt-Historie.
 
-**Screenshots land under `! Screenshots`**, saved as `.bmp`, once `[image_capture] FishImage=1` is set: every image is captured except from programs listed in `Exclude=` (e.g. your image viewer). Opt-out rather than a whitelist on purpose – tools like FastStone Capture close their capture window right after writing the image, so the source often can't be determined any more; such images are still captured, named `Screenshot_<number>`. A screenshot SnipClip itself just handed out (F3/Quick View) that comes straight back is recognized as an echo and not stored again. The same image copied twice in a row is stored once (`[image_capture]` `dedup_consecutive=1`, default). Two independent storage limits (`max_screenshots`, `max_total_size_mb`) keep the collection from growing unchecked – whichever hits first trims the oldest unpinned screenshot. Pinned or linked screenshots are never trimmed.
+**Screenshots landen unter `! Screenshots`**, gesichert als `.png` (ältere Screenshots bleiben `.bmp`), sobald `[image_capture] FishImage=1` gesetzt ist: Erfasst wird jedes Bild außer von Programmen in `Exclude=` (z. B. dein Bildbetrachter). Bewusst Ausschlussliste statt Whitelist – Werkzeuge wie FastStone Capture schließen ihr Aufnahmefenster direkt nach dem Schreiben, die Quelle ist dann oft nicht mehr ermittelbar; solche Bilder werden trotzdem erfasst und heißen `Screenshot_<Nummer>`. Ein Screenshot, den SnipClip selbst gerade ausgegeben hat (F3/Schnellansicht) und der sofort zurückkommt, wird als Echo erkannt und nicht erneut gespeichert. Dasselbe Bild zweimal hintereinander wird nur einmal gespeichert (`[image_capture]` `dedup_consecutive=1`, Standard). Zwei unabhängige Speicherlimits (`max_screenshots`, `max_total_size_mb`) verhindern, dass die Sammlung unkontrolliert wächst – wer zuerst zuschlägt, entfernt den ältesten nicht gepinnten Screenshot. Gepinnte oder verknüpfte Screenshots werden nie rotiert.
 
-**Screenshots can be pinned too** – either standalone (like text: F5/drag & drop from `! Screenshots` into a normal StickySnips category) or linked to an existing note by having both land in the same subfolder. Linked entries show their own column ("Verknuepft") in `! Screenshots` with the linked note's name. Alt+Enter on a screenshot shows source, capture time, category and file size. Deleting either side of a link only dissolves the link itself – the other element stays fully intact. Details and why it's built this way: see the [linking note](notes/screenshot-linking/screenshot-linking.en.html).
+**Screenshots lassen sich auch pinnen** – entweder eigenständig (wie Text: F5/Drag & Drop aus `! Screenshots` in eine normale StickySnips-Kategorie) oder verknüpft mit einer bestehenden Notiz, indem beide im selben Unterordner landen. Verknüpfte Einträge zeigen in `! Screenshots` eine eigene Spalte ("Verknuepft") mit dem Namen der zugehörigen Notiz. Enter auf einen Screenshot legt das Bild wieder in die Zwischenablage. Alt+Enter zeigt eine Miniatur, Quelle, Aufnahmezeit, Kategorie, Dateigröße und Auflösung; „Speichern unter…“ speichert den Screenshot in jedem Bildformat, das Windows auf dem PC speichern kann: PNG, JPEG (Qualität: `[image_capture] JpegQuality=`, Standard 90), BMP, TIFF, JPEG XR; mit installierten Windows-Erweiterungen auch z. B. WebP oder HEIF. Löschst du eine Seite einer Verknüpfung, wird nur die Verknüpfung aufgelöst – das jeweils andere Element bleibt vollständig erhalten. Details und warum das so gelöst wurde: siehe [Verknüpfungs-Handbrief](notes/screenshot-linking/screenshot-linking.de.html).
 
-**Every entry automatically shows its source app's icon** in front of the name (extracted from the actual `.exe`) – linked entries get their own chain-link symbol instead. If the source is unknown or that `.exe` is gone, a fallback icon kicks in (built-in, or your own `.ico` via `FallbackSourceIcon=`).
+**Jeder Eintrag zeigt automatisch das Icon seiner Quell-Anwendung** vor dem Namen (extrahiert aus der jeweiligen `.exe`) – verknüpfte Einträge bekommen stattdessen ein eigenes Kettenglied-Symbol. Ist die Quelle unbekannt oder die `.exe` inzwischen weg, greift ein Ersatz-Icon (eingebaut, oder eigene `.ico` über `FallbackSourceIcon=`).
 
-**Optional capture popup** (`[notifications] Enabled=1`): a small window in a screen corner shows a preview of every capture (text or thumbnail) with its source program – never takes the focus, a click dismisses it.
+**Optionales Capture-Popup** (`[notifications] Enabled=1`): Ein kleines Fenster in einer Bildschirmecke zeigt bei jeder Erfassung eine Vorschau (Text oder Miniatur) samt Quellprogramm – nimmt nie den Fokus, ein Klick schließt es.
 
-**Optional cloud upload** (`[cloud_upload] Enabled=1`): Alt+Enter gets an "Upload" button – screenshots go to ImgBB, text to Pastebin, the URL lands on the clipboard. Needs your own free API key per service; without one the button stays hidden and nothing leaves your PC.
+**Optionaler Cloud-Upload** (`[cloud_upload] Enabled=1`): Alt+Enter bekommt einen Button „Hochladen“ – Screenshots gehen zu ImgBB, Text zu Pastebin, die URL landet in der Zwischenablage. Braucht je Dienst einen eigenen kostenlosen API-Schlüssel; ohne ihn bleibt der Button unsichtbar und nichts verlässt deinen PC.
 
-**New clips appear live**, no manual Ctrl+R needed – whenever the active panel shows SnipClip, it refreshes automatically after every new capture. Other panels are left alone (no pointless re-reading of an FTP or network folder on every copy).
+**Neue Clips tauchen live auf**, ohne manuelles Strg+R – zeigt das aktive Panel SnipClip, aktualisiert es sich automatisch nach jedem neuen Capture. Das andere Panel bleibt unberührt (kein sinnloses Neueinlesen eines FTP- oder Netzwerkordners bei jeder Kopie). Erfasst wird immer, unabhängig davon, was TC gerade zeigt – steht SnipClip im inaktiven Panel, genügt dort ein Strg+R.
 
-Alt+Enter on a single entry shows source, category (for pinned snips), timestamp (absolute and relative), edit status, and the full content. Alt+Enter on one of the special rows shows an overview instead – runtime, session stats, source ranking, StickySnips counts, edit statistics, actual disk usage.
+Alt+Enter auf einen einzelnen Eintrag zeigt Herkunft, Kategorie (bei gepinnten Snips), Zeitpunkt (absolut und relativ), Bearbeitungsstatus und den vollen Inhalt. Alt+Enter auf eine der Sonderzeilen zeigt stattdessen eine Gesamtübersicht – Laufzeit, Session-Statistik, Quellen-Ranking, StickySnips-Zahlen, Bearbeitungs-Statistik, echte Speicherbelegung.
 
-## Specific
+## Im Detail
 
-### Language
+### Sprache
 
-All panel rows, folders, dialogs and the Lister status bar follow Total Commander's own language: the plugin reads TC's current language file name (`WCMD_DEU.LNG` → section `[deu]`, no language file → `[eng]`) and takes its texts from `SnipClip.lng`. Included: English, German, Russian, Ukrainian, Danish. Missing keys fall back to English. To force a language regardless of TC:
+Alle Panel-Zeilen, Ordner, Dialoge und die Statusleiste des Listers folgen der Sprache von Total Commander: Das Plugin liest den Namen von TCs aktueller Sprachdatei (`WCMD_DEU.LNG` → Abschnitt `[deu]`, keine Sprachdatei → `[eng]`) und holt seine Texte aus `SnipClip.lng`. Enthalten: Englisch, Deutsch, Russisch, Ukrainisch, Dänisch. Fehlende Schlüssel fallen auf Englisch zurück. Eine Sprache unabhängig von TC erzwingen:
 
 ```ini
 [Settings]
-Language=deu      ; auto (default) = follow TC
+Language=deu      ; auto (Standard) = TC folgen
 ```
 
-Row names are recognized in every language of `SnipClip.lng`, so a directory-hotlist path saved while TC ran in German keeps working after switching TC to English.
+Zeilennamen werden in jeder Sprache der `SnipClip.lng` erkannt – ein Pfad in der Verzeichnis-Hotlist, gespeichert unter deutschem TC, funktioniert auch nach dem Umstellen auf Englisch weiter.
 
-### Clip names
+### Clipnamen
 
-The panel name is a content preview: whitespace (indentation, line breaks, tabs) is collapsed into single spaces and leading whitespace skipped, so the visible characters show actual content. Characters not allowed in file names become `-`. The `_<number>` suffix keeps names unique. The capture time is not part of the name on purpose – it's already the row's date column and the **Age** column.
+Der Panel-Name ist eine Inhaltsvorschau: Leerraum (Einrückung, Zeilenumbrüche, Tabs) wird zu einzelnen Leerzeichen zusammengefasst, führender Leerraum übersprungen – die sichtbaren Zeichen zeigen also echten Inhalt. Zeichen, die in Dateinamen nicht erlaubt sind, werden zu `-`. Das Suffix `_<Nummer>` hält die Namen eindeutig. Der Zeitpunkt steht bewusst nicht im Namen – er ist schon die Datumsspalte der Zeile und die Spalte **Age**.
 
-### The panel structure: `! menu`
+### Die Panel-Struktur: `! Menü`
 
-All command rows (`! Pause ClipWatch`, `! Clear history`, `! StickySnips`, `! Paths`, `! Text blocks`, `! Comments`, `! Screenshots`) live tucked under a single row by default: `! menu`. Keeps the root uncluttered – only your actual clips sit there directly visible.
+Alle Befehlszeilen (`! ClipWatch pausieren`, `! Verlauf leeren`, `! StickySnips`, `! Pfade`, `! Textbaustein`, `! Kommentare`, `! Screenshots`) stecken standardmäßig gesammelt unter einer einzigen Zeile: `! Menü`. Das hält die Wurzel aufgeräumt – nur deine echten Clips stehen direkt sichtbar da.
 
 ```ini
 [menu]
 RootButtons=
 ```
 
-If you'd rather have certain commands directly at root (e.g. because you click into StickySnips often), list their keys comma-separated: `RootButtons=Sticky,Path`. Available keys: `Pause`, `Clear`, `Sticky`, `Path`, `Textbaustein`, `Comments`, `Screenshots`.
+Willst du bestimmte Befehle lieber direkt an der Wurzel haben (z. B. weil du oft in StickySnips reinklickst), trägst du ihre Schlüssel kommagetrennt ein: `RootButtons=Sticky,Path`. Verfügbare Schlüssel: `Pause`, `Clear`, `Sticky`, `Path`, `Textbaustein`, `Comments`, `Screenshots`. Liegen alle Befehle an der Wurzel, wird `! Menü` ausgeblendet.
 
-Each special row has its own small icon (instead of TC's default file/folder symbol) – makes them easier to tell apart at a glance, especially when several sit next to each other in `! menu`.
+Jede Sonderzeile hat ihr eigenes kleines Icon (statt TCs Standard-Datei-/Ordner-Symbol) – erleichtert das Erkennen auf einen Blick, besonders wenn mehrere davon nebeneinander in `! Menü` stehen.
 
-### `[history]` – history basics
+### `[history]` – Verlauf, Grundeinstellungen
 
-- **`max_entries`** (default 100) – max entries at once, oldest gets dropped automatically
-- **`name_preview_length`** (default 20) – characters used for the panel name
-- **`persist_history`** (default 1) – survives a TC restart or not
-- **`dedup_consecutive`** (default 1) – two identical copies in a row create only one entry
-- **`max_chars`** (default 1000000, 0 = no limit) – larger copies are skipped entirely, not truncated
-- **`AllowSingleDelete`** (default 1) – whether individual entries can be deleted at all
+- **`max_entries`** (Standard 100) – maximale Einträge gleichzeitig, ältester fliegt automatisch raus
+- **`name_preview_length`** (Standard 20) – Zeichen für den Panel-Namen
+- **`persist_history`** (Standard 1) – überlebt einen TC-Neustart oder nicht
+- **`dedup_consecutive`** (Standard 1) – zwei identische Kopien hintereinander erzeugen nur einen Eintrag
+- **`max_chars`** (Standard 1000000, 0 = unbegrenzt) – größere Kopien werden komplett übersprungen, nicht abgeschnitten
+- **`AllowSingleDelete`** (Standard 1) – ob einzelne Einträge überhaupt löschbar sind
 
-### `[Theme]` – look
+### `[Theme]` – Optik
 
-Its own "Basic" theme ("Alien Blood") as a recognition trait. For consistency with other plugins: `Name=gruvbox|everforest|solarized`, each with `Mode=dark|light`. `NoColors=1` under `[Settings]` disables any theme entirely.
+Eigenes "Basic"-Theme ("Alien Blood") als Wiedererkennungsmerkmal. Für Konsistenz mit anderen Plugins: `Name=gruvbox|everforest|solarized`, je mit `Mode=dark|light`. `NoColors=1` unter `[Settings]` schaltet jedes Theme komplett ab.
 
-**`FontBrightness=`/`BackgroundBrightness=`** (each -3 to +3, default 0) – fine-tune brightness through fixed, curated steps. Why exactly seven steps, and why font/background respond by different amounts: see the [brightness note](notes/basic-theme/basic-theme.en.html). If a combination ends up too low-contrast, a safe fallback kicks in automatically, with a warning line in the Alt+Enter window.
+**`FontBrightness=`/`BackgroundBrightness=`** (je -3 bis +3, Standard 0) – Helligkeit über feste, kuratierte Stufen feinjustieren. Warum genau sieben Stufen und warum Font/Hintergrund unterschiedlich stark reagieren: siehe [Brightness-Handbrief](notes/basic-theme/basic-theme.de.html). Ergibt eine Kombination zu wenig Kontrast, greift automatisch ein Sicherheitswert, mit Warnzeile im Alt+Enter-Fenster.
 
-**`TimeBasedMode=`** (default 0) – when set, the current hour decides light/dark instead of `Mode=` (`LightStartHour=`/`DarkStartHour=`, default 6-18 light). Takes effect live, no restart needed. Only affects the main dialogs (Properties/Overview) - the Lister and the Textbaustein comment mask have their own independent Ctrl+E light/dark switch, unaffected by this.
+**`TimeBasedMode=`** (Standard 0) – ist das gesetzt, entscheidet die aktuelle Uhrzeit über hell/dunkel statt `Mode=` (`LightStartHour=`/`DarkStartHour=`, Standard 6-18 Uhr hell). Live wirksam, kein Neustart nötig. Betrifft nur die Haupt-Dialoge (Properties/Übersicht) – der Lister und die Textbaustein-Kommentarmaske haben ihren eigenen, unabhängigen Strg+E-Hell/Dunkel-Wechsel, den das nicht überschreibt.
 
-### `[lister]` – the editor
+### `[lister]` – der Editor
 
-Deliberately uses a different theme than the rest of the plugin (dark to read, light to edit): `gruvbox`, `everforest`, or `solarized`. Why saving here works without TC's upload error: see the [AutoReUpload note](notes/autoreupload/autoreupload.en.html).
+Nutzt bewusst ein anderes Theme als der Rest des Plugins (dunkel zum Lesen, hell zum Bearbeiten): `gruvbox`, `everforest` oder `solarized`. Warum das Speichern hier ohne TCs Hochladen-Fehlermeldung funktioniert: siehe [AutoReUpload-Handbrief](notes/autoreupload/autoreupload.de.html).
 
-**`MonoFont=`/`MonoFontName=`** – your own monospace font instead of Consolas. Already pre-configured for JetBrains Mono (bundled in the `fonts\` folder, SIL Open Font License).
+**`MonoFont=`/`MonoFontName=`** – eigene Monospace-Schrift statt Consolas. Bereits vorkonfiguriert für JetBrains Mono (im `fonts\`-Ordner mitgeliefert, SIL Open Font License).
 
-### `[sticky]` – the second, curated list
+### `[sticky]` – die zweite, kuratierte Liste
 
-**`default_category`** (default "Unsortiert") – kicks in when you drag straight onto `! StickySnips` itself instead of a category.
+**`default_category`** (Standard "Unsortiert") – greift, wenn du direkt auf `! StickySnips` selbst ziehst statt in eine Kategorie.
 
-### `[textbaustein]` – merging fragments
+### `[textbaustein]` – Fragmente zusammenführen
 
-Restructured: appending only works inside `! Text blocks\Draft\` now – the root of `! Text blocks` itself is "secured", nothing gets auto-added there anymore. Finish collecting, then rename out of `Draft\` via **F6** (e.g. `Draft\y` → `config-final`) – changing folder and setting the final name happen in one step, through TC's own rename dialog.
+Neu strukturiert: Anhängen funktioniert nur noch innerhalb von `! Textbaustein\Entwurf\` – die Wurzel von `! Textbaustein` selbst ist "gesichert", dort landet nichts mehr automatisch dazu. Fertig sammeln, dann per **F6** aus `Entwurf\` heraus umbenennen (z. B. `Entwurf\y` → `config-final`) – Ordnerwechsel und finaler Name entstehen dabei in einem Schritt, über TCs eigenen Umbenennen-Dialog.
 
-**`separator_blank_lines`** (default 1) – how many blank lines sit between appended pieces.
+**`separator_blank_lines`** (Standard 1) – wie viele Leerzeilen zwischen angehängten Stücken.
 
-**`highlight_last_append`** (default 1) – opening a Textbaustein with F3 automatically selects the most recently appended piece (plain Windows text selection, disappears on the first click).
+**`highlight_last_append`** (Standard 1) – öffnest du einen Textbaustein per F3, wird der zuletzt angehängte Teil automatisch markiert (reine Windows-Textauswahl, verschwindet beim ersten Klick).
 
-**Comments**: StickySnips and Textbausteine can carry a short recognition note (handy for short names like "y" or "z"). Alt+Enter shows the comment, the "edit" button at the bottom-left opens a small separate mask with **Ctrl+E**/**Ctrl+S** – same convention as the Lister. `! Comments` lists every comment set so far at a glance, stacked. Details, and why this is its own solution rather than DescriptEdit directly: see the [comments note](notes/comments/comments.en.html).
+**Kommentare**: StickySnips und Textbausteine können eine kurze Notiz zur Wiedererkennung bekommen (praktisch bei kurzen Namen wie "y" oder "z"). Alt+Enter zeigt den Kommentar an, der Button "bearbeiten" unten links öffnet eine eigene kleine Maske mit **Strg+E**/**Strg+S** – gleiches Bedienprinzip wie im Lister. `! Kommentare` zeigt alle vergebenen Kommentare auf einen Blick, gestapelt. Details und warum eine eigene Lösung statt DescriptEdit direkt: siehe [Kommentar-Handbrief](notes/comments/comments.de.html).
 
-### `[path_resolve]` – file paths instead of text
+### `[path_resolve]` – Datei-Pfade statt Text
 
-Off by default (`Enabled=1` to turn it on, `Format=` picks one of the formats below). Once enabled, SnipClip converts file copies to text:
+Standardmäßig aus (`Enabled=1` schaltet ein, `Format=` wählt eines der Formate unten). Aktiviert, wandelt SnipClip Datei-Kopien in Text um:
 
-| Format | Example |
+| Format | Beispiel |
 |---|---|
-| `local` | `C:\Users\Name\File.txt` |
-| `forwardslash` | `C:/Users/Name/File.txt` |
-| `unc` | `\\server\share\File.txt` |
-| `fileuri` | `file:///C:/Users/Name/File.txt` |
-| `wsl` | `/mnt/c/Users/Name/File.txt` |
+| `local` | `C:\Users\Name\Datei.txt` |
+| `forwardslash` | `C:/Users/Name/Datei.txt` |
+| `unc` | `\\server\freigabe\Datei.txt` |
+| `fileuri` | `file:///C:/Users/Name/Datei.txt` |
+| `wsl` | `/mnt/c/Users/Name/Datei.txt` |
 
-`AllowExtensions`/`AllowFolders` restrict this via a semicolon-separated list. Folders match as whole folder names (`C:\Project` does not also match `C:\Projects`).
+`AllowExtensions`/`AllowFolders` grenzen das per Semikolon-Liste ein. Ordner gelten als ganze Ordnernamen (`C:\Projekt` passt nicht zugleich auf `C:\Projekte`).
 
-### `[Settings]` – misc
+### `[Settings]` – Sonstiges
 
-- **`RespectClipboardExclude`** (default 1) – honor the password-manager signal
-- **`StartPaused`** (default 0) – ClipWatch starts active or deliberately inactive
-- **`LiveRefreshAfterCapture`** (default 1) – panel refreshes automatically after a new capture
+- **`RespectClipboardExclude`** (Standard 1) – Passwort-Manager-Signal respektieren
+- **`StartPaused`** (Standard 0) – ClipWatch startet aktiv oder bewusst inaktiv
+- **`LiveRefreshAfterCapture`** (Standard 1) – Panel aktualisiert sich automatisch nach neuem Capture
 
-### Recording from TC start (Autorun)
-TC only loads SnipClip when `\SnipClip` is opened for the first time – nothing is recorded before that. If you use the Autorun plugin, you can start SnipClip together with TC. Put this block into `autorun.cfg` **before** `Pragma AutorunFinalizeSection` (also included as `autorun.snipclip.example.cfg`):
+### Aufzeichnung ab TC-Start (Autorun)
+TC lädt SnipClip erst, wenn `\SnipClip` zum ersten Mal geöffnet wird – vorher wird nichts aufgezeichnet. Wer das Autorun-Plugin nutzt, kann SnipClip schon beim TC-Start anwerfen. Diesen Block in die `autorun.cfg` **vor** `Pragma AutorunFinalizeSection` einfügen (liegt auch als `autorun.snipclip.example.cfg` bei):
 
 ```
 If FileExist(COMMANDER_PATH & "\plugins\WFX\SnipClip\SnipClip.wfx") Then
@@ -138,33 +140,33 @@ If FileExist(COMMANDER_PATH & "\plugins\WFX\SnipClip\SnipClip.wfx") Then
 EndIf
 ```
 
-- The path must match the entry in `wincmd.ini` under `[FileSystemPlugins]` **exactly**. Always give `.wfx` – on 64-bit TC, Autorun picks the `.wfx64` itself.
-- No extra program runs: Autorun loads the same DLL that TC later uses as file system plugin and only calls `SnipClipAutostart`. When you open `\SnipClip` for the first time, everything is already there.
-- To switch it off, comment the block out. `StartPaused=1` applies here too.
+- Der Pfad muss **genau** dem Eintrag in `wincmd.ini` unter `[FileSystemPlugins]` entsprechen. Immer `.wfx` angeben – unter 64-Bit-TC nimmt Autorun selbst die `.wfx64`.
+- Es läuft kein zusätzliches Programm: Autorun lädt dieselbe DLL, die TC später als Dateisystem-Plugin benutzt, und ruft nur `SnipClipAutostart` auf. Beim ersten Öffnen von `\SnipClip` ist alles schon da.
+- Abschalten: Block auskommentieren. `StartPaused=1` gilt auch hier.
 
-### Popup hotkey – clips in every program
-With `[hotkey] Popup=` (e.g. `Win+Alt+V`) a system-wide key combination opens a small menu with the latest clips and the StickySnips at the mouse pointer – in every program, not only in TC. Pick with the mouse or digit 1–0; SnipClip switches back to the previous program and pastes with Ctrl+V (`AutoPaste=0`: clipboard only). If another program already owns the combination, SnipClip says so once; the status is also shown in the Alt+Enter overview. **Avoid Ctrl+Alt+letter** – on many keyboards Ctrl+Alt is AltGr. Works as soon as SnipClip runs – with the Autorun autostart, from TC start.
+### Popup-Hotkey – Clips in jedem Programm
+Mit `[hotkey] Popup=` (z. B. `Win+Alt+V`) öffnet eine systemweite Tastenkombination an der Maus ein kleines Menü mit den letzten Clips und den StickySnips – in jedem Programm, nicht nur in TC. Auswahl mit Maus oder Ziffer 1–0; SnipClip wechselt zurück ins vorherige Programm und fügt mit Strg+V ein (`AutoPaste=0`: nur Zwischenablage). Steht die Markierung kurz auf einem Eintrag, zeigt ein Fenster neben dem Menü den vollständigen Text (`PopupPreview=0`: aus). Ist die Kombination schon von einem anderen Programm belegt, meldet SnipClip das einmal; der Status steht auch in der Alt+Enter-Übersicht. **Keine Strg+Alt+Buchstabe-Kombination wählen** – Strg+Alt ist AltGr, Strg+Alt+Q würde das @ blockieren. Funktioniert, sobald SnipClip läuft – mit dem Autorun-Autostart also ab TC-Start.
 
-### Custom columns
-Five extra columns via TC's column configuration: **Edited**, **Diff**, **Source**, **Age**, **Verknuepft** (only populated for screenshots, shows the name of a linked note).
+### Custom-Spalten
+Fünf zusätzliche Spalten über TCs Spalten-Konfiguration: **Edited**, **Diff**, **Source**, **Age**, **Verknuepft** (nur bei Screenshots gefüllt, zeigt den Namen der verknüpften Notiz).
 
-## Architecture, briefly
+## Architektur, kurz erklärt
 
-Two separate DLLs in the same TC process: `SnipClip.wfx`/`.wfx64` (panel, history, StickySnips, Textbaustein, ClipWatch) and `SnipClipLister.wlx`/`.wlx64` (just the Ctrl+E editor). Why both use the `TC_SnipClip_` window/message prefix: see the [window class naming note](notes/window-class-naming/window-class-naming.en.html).
+Zwei separate DLLs im selben TC-Prozess: `SnipClip.wfx`/`.wfx64` (Panel, Historie, StickySnips, Textbaustein, ClipWatch) und `SnipClipLister.wlx`/`.wlx64` (nur der Strg+E-Editor). Warum beide Fenster/Nachrichten mit `TC_SnipClip_`-Präfix arbeiten: siehe [Fensterklassen-Handbrief](notes/window-class-naming/window-class-naming.de.html).
 
 ## Installation
 
-**WFX:** Configuration → Options → Plugins → File System Plugins → Configure → Add, select `SnipClip.wfx64`.
+**WFX:** Konfiguration → Optionen → Plugins → Dateisystem-Plugins → Konfigurieren → Hinzufügen, `SnipClip.wfx64` wählen.
 
-**WLX:** Configuration → Options → Plugins → Lister Plugins → Configure → Add, select `SnipClipLister.wlx64` – it registers itself for `.snip` files (detect string `EXT="SNIP"`).
+**WLX:** Konfiguration → Optionen → Plugins → Lister-Plugins → Konfigurieren → Hinzufügen, `SnipClipLister.wlx64` wählen – er meldet sich selbst für `.snip`-Dateien an (Erkennungsstring `EXT="SNIP"`).
 
-**Settings:** on a new install, copy `SnipClip.example.ini` to `SnipClip.ini` and adjust it. An update never touches your `SnipClip.ini` – take new settings over from `SnipClip.example.ini`; missing keys use their default.
+**Einstellungen:** Bei einer Neuinstallation `SnipClip.example.ini` nach `SnipClip.ini` kopieren und anpassen. Bei einem Update bleibt deine `SnipClip.ini` unangetastet – neue Einstellungen aus `SnipClip.example.ini` übernehmen, fehlende Schlüssel gelten mit ihrem Standardwert.
 
-**Recommended:** set `AutoReUpload=2` in `wincmd.ini` – see the [AutoReUpload note](notes/autoreupload/autoreupload.en.html).
+**Empfohlen:** `AutoReUpload=2` in `wincmd.ini` setzen – siehe [AutoReUpload-Handbrief](notes/autoreupload/autoreupload.de.html).
 
 ## Build
 
-MinGW-w64 (64-bit under `C:\mingw64`, optionally 32-bit under `C:\mingw64\mingw32`). `build_release.bat` builds optimized binaries, `build_debug.bat` debug ones; both assemble a ready-to-ship `release\` folder including `SnipClip.lng`, `icons\`, `fonts\` and `notes\`.
+MinGW-w64 (64-Bit unter `C:\mingw64`, optional 32-Bit unter `C:\mingw64\mingw32`). `build_release.bat` baut optimierte Binaries, `build_debug.bat` Debug-Versionen; beide stellen einen versandfertigen `release\`-Ordner zusammen, inklusive `SnipClip.lng`, `icons\`, `fonts\` und `notes\`.
 
 ## License
 
