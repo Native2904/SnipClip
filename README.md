@@ -2,9 +2,7 @@
 
 Ein Total-Commander-Plugin, das deine Zwischenablage in ein durchsuchbares, dauerhaftes Verzeichnis verwandelt. Kein separates Tool, kein Tray-Icon, kein eigenes Fenster, das ständig rumsteht – SnipClip lebt komplett innerhalb von TC, als virtuelles Panel unter `\SnipClip`.
 
-![SnipClip Panel mit ! Menü und Übersichtsfenster](screenshots/overview.png)
 
-*[English version](README.en.md) · [Русская версия](README.ru.md) · [Українська версія](README.uk.md) · [Dansk version](README.da.md)*
 
 ## Kapitel
 - [Was es kann](#was-es-kann)
